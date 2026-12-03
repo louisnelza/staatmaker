@@ -6,9 +6,9 @@
 <title>Staatmaker — SA Tax Spending Organiser</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js" integrity="sha512-dfX5uYVXzyU8+KHqj8bjo7UkOdg18PaOtpa48djpNbZHwExddghZ+ZmzWT06R5v6NSk3ZUfsH6FNEDepLx9hPQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" integrity="sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <style>
   :root{
     --paper:#EAEDE5;
@@ -323,7 +323,7 @@
   <div class="footer-note">Staatmaker runs entirely in this browser tab. Nothing is sent to a server. Built for organising records — not a substitute for a registered tax practitioner.</div>
 </div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js" integrity="sha512-SIMGYRUjwY8+gKg7nn9EItdD8LCADSDfJNutF9TPrvEo86sQmFMh6MyralfIyhADlajSxqc7G0gs7+MwWF/ogQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
 <script>
 pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
 
@@ -866,7 +866,7 @@ async function loadPdfWithPassword(file){
   for(let attempt=0; attempt<4; attempt++){
     try{
       const buf = await file.arrayBuffer(); // fresh buffer each attempt — pdf.js detaches it
-      const task = pdfjsLib.getDocument(password!==undefined ? {data:buf, password} : {data:buf});
+      const task = pdfjsLib.getDocument(password!==undefined ? {data:buf, password, isEvalSupported:false} : {data:buf, isEvalSupported:false}); // isEvalSupported:false: CVE-2024-4367 workaround for pdf.js < 4.2.67
       const pdf = await task.promise;
       return pdf;
     }catch(err){
@@ -1070,8 +1070,8 @@ function renderRulesList(){
   const el = document.getElementById('rules-list');
   el.innerHTML = rules.map((r,i)=>`
     <div class="rule-row">
-      <span class="kw">${r.kw}</span><span class="arrow">→</span>
-      <span>${r.cat}${r.tax?' <span title="Tax-relevant" style="color:var(--gold-dark)">★</span>':''}</span>
+      <span class="kw">${escapeHtml(r.kw)}</span><span class="arrow">→</span>
+      <span>${escapeHtml(r.cat)}${r.tax?' <span title="Tax-relevant" style="color:var(--gold-dark)">★</span>':''}</span>
       <button onclick="removeRule(${i})" style="margin-left:auto;background:none;border:none;color:var(--rust);cursor:pointer;">✕</button>
     </div>`).join('');
   const sel = document.getElementById('rule-cat');
@@ -1081,7 +1081,7 @@ function renderRulesList(){
 function renderFileList(){
   const el = document.getElementById('file-list');
   if(files.length===0){ el.innerHTML = '<p style="font-size:11.5px;color:var(--ink-faint);">No files imported yet.</p>'; return; }
-  el.innerHTML = files.map(f=>`<div class="file-row"><span>${f.name}</span><span class="tag">${f.bank} · ${f.count}</span></div>`).join('');
+  el.innerHTML = files.map(f=>`<div class="file-row"><span>${escapeHtml(f.name)}</span><span class="tag">${escapeHtml(f.bank)} · ${escapeHtml(f.count)}</span></div>`).join('');
 }
 
 function allCategories(){
