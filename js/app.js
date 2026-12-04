@@ -1119,7 +1119,7 @@ function resetTreatments(){
 
 function renderRentalTreatments(){
   const sums = {};
-  transactions.forEach(t=>{ sums[t.category] = (sums[t.category]||0) - t.amount; });
+  viewTxns().forEach(t=>{ sums[t.category] = (sums[t.category]||0) - t.amount; });
   const opts = [['apportion','Apportion (cottage share)'],['full','100% cottage'],['none','Not a rental deduction']];
   document.getElementById('rs-treatments').innerHTML = `
     <div class="table-wrap">
