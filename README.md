@@ -1,6 +1,6 @@
 # Staatmaker — SA Tax Spending Organiser
 
-A single-file, browser-only tool for South African individual taxpayers to turn bank statements
+A browser-only tool for South African individual taxpayers to turn bank statements
 (CSV or PDF, from multiple banks) into categorised spending, tax-relevant deduction totals, and a
 year-to-date tax projection — without any of it leaving your computer.
 
@@ -34,6 +34,12 @@ sorting so you can spend your time checking the result, not building it.
   silently claimed.
 - **Work-from-home deduction** — a SARS-requirement checklist plus a floor-area apportionment
   calculator for salaried employees who may qualify for a home office deduction.
+- **Tax-year view** — pick the SA tax year (1 March – end February) at the top and every total, the
+  rental summary and the spreadsheet export cover that year only, so rows from other years in an
+  overlapping statement don't end up on the wrong return. Defaults to the latest completed year with data.
+- **Own-account transfers** — tag moves between your own accounts (such as paying your credit card
+  from your cheque account) as *Transfers - Own Accounts* and they are left out of the income and
+  spending totals instead of being counted on both statements. Card repayments are tagged automatically.
 - **Tax year projection** — scales your year-to-date spending to a full-year estimate, checks it
   against the current retirement annuity and donation caps, and gives a rough estimated tax outcome
   using the current SARS bracket tables, rebates, and medical scheme fees tax credit.
@@ -46,7 +52,8 @@ sorting so you can spend your time checking the result, not building it.
 
 No build step, no install. Either:
 
-1. **Just open it.** Download `index.html` and open it directly in a browser.
+1. **Just open it.** Download or clone this repo and open `index.html` directly in a browser. Keep
+   `styles.css` and the `js/` folder next to it, because the page loads them from there.
 2. **Or serve it locally** (some browsers are stricter about local file access than others):
    ```bash
    npx http-server .
@@ -81,8 +88,9 @@ current figures at [sars.gov.za](https://www.sars.gov.za)** before relying on th
 - The tax projection is a straight-line annualisation (year-to-date ÷ days elapsed × days in year).
   It has no idea about bonuses, once-off donations, or seasonal spending, so it's a steer, not a
   forecast.
-- Rental income is whatever you tag as Rental Income in your bank records, which is cash received. Tax is on
-  income received or accrued, whichever comes first, so add any income you are owed but have not been paid.
+- Rental income starts from what you tag as Rental Income in your bank records (cash received). Tax is on
+  income received or accrued, whichever comes first, so the Rental tab takes the rent owed to you at the
+  start and end of each tax year and adjusts for it. Bad debts (rent that will never be paid) aren't modelled.
 - The additional medical expenses tax credit, disability-related rules, provisional tax, and capital
   gains are out of scope for now — see [Roadmap](#roadmap).
 
