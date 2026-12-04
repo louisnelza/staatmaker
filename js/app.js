@@ -48,6 +48,7 @@ async function loadData(){
     const f = await storeGet('staatmaker:files');
     files = f ? JSON.parse(f) : [];
   }catch(e){ files = []; }
+  safeIds(transactions);
   await loadHomeOffice();
   await loadRentalSettings();
   await loadViewYear();
@@ -378,6 +379,7 @@ async function restoreBackup(file){
     if(!data.transactions){ notify('This doesn\'t look like a Staatmaker backup file.', 'Could not restore'); return; }
     if(!(await askConfirm(`This will replace your current data with the backup from ${data.exportedAt ? new Date(data.exportedAt).toLocaleString() : 'this file'} (${data.transactions.length} transactions).`, {title:'Restore this backup?', okLabel:'Replace my data'}))) return;
     transactions = data.transactions || [];
+    safeIds(transactions);
     rules = data.rules || DEFAULT_RULES.map(([kw,cat,tax])=>({kw,cat,tax}));
     files = data.files || [];
     homeOffice = Object.assign({officeArea:'', homeArea:'', equipment:'', costs:{}, checklist:{}}, data.homeOffice || {});
@@ -488,6 +490,12 @@ function parseDate(v){
 
 function idGen(){ return 'tx_' + Math.random().toString(36).slice(2,10); }
 
+// Row ids are written into inline event handlers, where HTML escaping is not
+// enough. Replace any id from storage or a backup that isn't a plain token.
+function safeIds(list){
+  list.forEach(t=>{ if(!/^[\w-]+$/.test(t.id)) t.id = idGen(); });
+}
+
 async function handleCSVFile(file, bank){
   return new Promise((resolve)=>{
     Papa.parse(file, {
@@ -526,7 +534,7 @@ async function loadPdfWithPassword(file){
   for(let attempt=0; attempt<4; attempt++){
     try{
       const buf = await file.arrayBuffer(); // fresh buffer each attempt — pdf.js detaches it
-      const task = pdfjsLib.getDocument(password!==undefined ? {data:buf, password} : {data:buf});
+      const task = pdfjsLib.getDocument(password!==undefined ? {data:buf, password, isEvalSupported:false} : {data:buf, isEvalSupported:false}); // isEvalSupported:false: CVE-2024-4367 workaround for pdf.js < 4.2.67
       const pdf = await task.promise;
       return pdf;
     }catch(err){
@@ -847,7 +855,7 @@ function renderRulesList(){
 function renderFileList(){
   const el = document.getElementById('file-list');
   if(files.length===0){ el.innerHTML = '<p class="hint">No files imported yet.</p>'; return; }
-  el.innerHTML = files.map(f=>`<div class="file-row"><div class="name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div><div class="meta">${escapeHtml(f.bank)} · ${f.count} new row${f.count===1?'':'s'}</div></div>`).join('');
+  el.innerHTML = files.map(f=>`<div class="file-row"><div class="name" title="${escapeHtml(f.name)}">${escapeHtml(f.name)}</div><div class="meta">${escapeHtml(f.bank)} · ${escapeHtml(f.count)} new row${f.count===1?'':'s'}</div></div>`).join('');
 }
 
 function allCategories(){
@@ -975,7 +983,7 @@ function renderCategories(){
   const sum = entries.reduce((s,e)=>s+e[1].total,0);
   const body = document.getElementById('cat-body');
   body.innerHTML = entries.length ? entries.map(([cat,v])=>`
-    <tr><td>${cat}</td><td class="bar-cell"><div class="bar"><span style="width:${max ? (v.total/max*100).toFixed(1) : 0}%"></span></div></td><td class="amount">${fmtR(v.total)}</td><td class="amount">${sum ? (v.total/sum*100).toFixed(1) : '0.0'}%</td><td class="amount">${v.count}</td></tr>
+    <tr><td>${escapeHtml(cat)}</td><td class="bar-cell"><div class="bar"><span style="width:${max ? (v.total/max*100).toFixed(1) : 0}%"></span></div></td><td class="amount">${fmtR(v.total)}</td><td class="amount">${sum ? (v.total/sum*100).toFixed(1) : '0.0'}%</td><td class="amount">${v.count}</td></tr>
   `).join('') : `<tr><td colspan="5"><div class="empty">No spending in this view yet.</div></td></tr>`;
 }
 
@@ -996,7 +1004,7 @@ function renderTax(){
     <div class="receipt">
       <h4>Tax-Relevant Summary</h4>
       <div class="sub">${vy==='all' ? 'ALL IMPORTED ROWS · CHOOSE A TAX YEAR FOR A RETURN' : taxYearLabel(vy).toUpperCase()}</div>
-      ${entries.map(([label,v])=>`<div class="line"><span>${label}</span><span>${fmtR(v)}</span></div>`).join('')}
+      ${entries.map(([label,v])=>`<div class="line"><span>${escapeHtml(label)}</span><span>${fmtR(v)}</span></div>`).join('')}
       <div class="line total"><span>Total flagged</span><span>${fmtR(total)}</span></div>
       <div class="note">These figures come from matching transaction descriptions and are estimates only. SARS requires the actual certificates for each deduction — your medical aid tax certificate, RA contribution certificate(s), and Section 18A donation receipts — so reconcile these totals against those documents before submitting your return.</div>
     </div>
@@ -1260,7 +1268,7 @@ function renderHomeOffice(){
   const costsEl = document.getElementById('ho-costs');
   costsEl.innerHTML = HOME_OFFICE_FIELDS.map(f=>{
     const val = (homeOffice.costs[f.key]!==undefined && homeOffice.costs[f.key]!=='') ? homeOffice.costs[f.key] : (prefill[f.key]||'');
-    return `<div class="field"><label for="ho-cost-${f.key}">${f.label}</label><input type="number" id="ho-cost-${f.key}" step="0.01" min="0" data-hofield="${f.key}" value="${val}" onchange="updateHOCost('${f.key}', this.value)"></div>`;
+    return `<div class="field"><label for="ho-cost-${f.key}">${f.label}</label><input type="number" id="ho-cost-${f.key}" step="0.01" min="0" data-hofield="${f.key}" value="${escapeHtml(val)}" onchange="updateHOCost('${f.key}', this.value)"></div>`;
   }).join('');
 
   computeHomeOfficeResult();
